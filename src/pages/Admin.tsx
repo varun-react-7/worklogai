@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { useProfile } from '../hooks/useProfile';
@@ -11,7 +10,7 @@ export default function Admin() {
   const { user } = useAuth();
   const { profile, loading: profileLoading } = useProfile();
 
-  const { data: reports = [], isLoading: reportsLoading, error } = useQuery({
+  const { data: reports = [], isLoading: reportsLoading} = useQuery({
     queryKey: ['admin_reports', user?.id],
     queryFn: async () => {
        const { data, error } = await supabase
