@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useProfile } from '../hooks/useProfile';
+import { useSlackChannels } from '../hooks/useSlackChannels';
 import { supabase } from '../lib/supabase';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input.tsx'; 
 import { Toaster, toast } from 'sonner';
+import { TooltipInfo } from '../components/ui/tooltip-info';
 
 export default function Settings() {
   const { user } = useAuth();
@@ -24,36 +26,9 @@ export default function Settings() {
   }, [profile]);
   
   // Channels Management
-  interface Channel {
-    id: string;
-    channel_name: string;
-    webhook_url: string;
-  }
-  const [channels, setChannels] = useState<Channel[]>([]);
+  const { channels, addChannel, deleteChannel } = useSlackChannels();
   const [newChannelName, setNewChannelName] = useState('');
   const [newChannelUrl, setNewChannelUrl] = useState('');
-
-  useEffect(() => {
-    if (user) {
-      fetchChannels();
-    }
-  }, [user]);
-
-  const fetchChannels = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('slack_channels')
-        .select('*')
-        .eq('user_id', user!.id)
-        .order('created_at', { ascending: true });
-        
-      if (error) throw error;
-      setChannels(data || []);
-    } catch (error) {
-      console.error('Error fetching channels:', error);
-      // Suppress error in case table doesn't exist yet
-    }
-  };
 
   const handleAddChannel = async () => {
     if (!newChannelName || !newChannelUrl) {
@@ -62,17 +37,14 @@ export default function Settings() {
     }
     setSaving(true);
     try {
-      const { error } = await supabase.from('slack_channels').insert({
-        user_id: user!.id,
+      await addChannel.mutateAsync({
         channel_name: newChannelName,
         webhook_url: newChannelUrl
       });
-      if (error) throw error;
       
       toast.success('Channel added');
       setNewChannelName('');
       setNewChannelUrl('');
-      fetchChannels();
     } catch (error: any) {
       toast.error('Failed to add channel: ' + error.message);
     } finally {
@@ -82,10 +54,8 @@ export default function Settings() {
 
   const handleDeleteChannel = async (id: string) => {
     try {
-      const { error } = await supabase.from('slack_channels').delete().eq('id', id);
-      if (error) throw error;
+      await deleteChannel.mutateAsync(id);
       toast.success('Channel deleted');
-      fetchChannels();
     } catch (error: any) {
       toast.error('Failed to delete channel: ' + error.message);
     }
@@ -103,7 +73,7 @@ export default function Settings() {
           name: name,
           slack_webhook_url: slackWebhook,
           email: user.email,
-          role: profile?.role || 'employee',
+          // role is managed via admin, do not update here to avoid schema conflict
         });
 
       if (error) throw error;
@@ -160,7 +130,22 @@ export default function Settings() {
               />
             </div>
             <div className="grid gap-2 flex-[2]">
-              <label className="text-xs font-medium">Webhook URL</label>
+              <div className="flex items-center gap-2">
+                <label className="text-xs font-medium">Webhook URL</label>
+                <TooltipInfo content={
+                  <div className="space-y-2">
+                    <p className="font-semibold">How to get a Webhook URL:</p>
+                    <ol className="list-decimal list-inside space-y-1">
+                      <li>Go to <a href="https://api.slack.com/apps" target="_blank" rel="noopener noreferrer" className="underline text-blue-500 hover:text-blue-600">api.slack.com/apps</a></li>
+                      <li>Create a new app or select existing</li>
+                      <li>Click "Incoming Webhooks"</li>
+                      <li>Toggle "Activate Incoming Webhooks" to On</li>
+                      <li>Click "Add New Webhook to Workspace"</li>
+                      <li>Copy the Webhook URL and paste it here</li>
+                    </ol>
+                  </div>
+                } />
+              </div>
               <Input 
                  placeholder="https://hooks.slack.com/..." 
                  value={newChannelUrl}

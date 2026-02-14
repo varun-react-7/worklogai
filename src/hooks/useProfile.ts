@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -8,41 +8,43 @@ export interface Profile {
   email: string;
   role: 'employee' | 'admin' | 'manager';
   slack_webhook_url?: string;
+  role_id_relation?: {
+      id: number;
+      name: string;
+  };
 }
 
 export function useProfile() {
   const { user } = useAuth();
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (!user) return;
-
-    async function fetchProfile() {
-      try {
-        const { data, error } = await supabase
-          .from('users')
-          .select('*')
-          .eq('id', user!.id)
-          .single();
-
-        if (error) {
-           // If user doesn't exist in 'users' table, maybe create it? 
-           // Or just log error. Ideally, a trigger on auth.users creates this row.
-           // For this MVP, we might need to handle the case where it doesn't exist.
-           console.error('Error fetching profile:', error);
-        } else {
-          setProfile(data);
-        }
-      } catch (error) {
+  
+  const { data: profile, isLoading: loading, error } = useQuery({
+    queryKey: ['profile', user?.id],
+    queryFn: async () => {
+      if (!user) return null;
+      
+      // Select *, plus join with roles table to get the role name
+      const { data, error } = await supabase
+        .from('users')
+        .select('*, role_id_relation:role_id(name, id)')
+        .eq('id', user.id)
+        .single();
+        
+      if (error) {
         console.error('Error fetching profile:', error);
-      } finally {
-        setLoading(false);
+        throw error;
       }
-    }
 
-    fetchProfile();
-  }, [user]);
+      // Map the nested role name back to the flat 'role' property for backward compatibility
+      const fetchedProfile = data as any;
+      const roleName = fetchedProfile.role_id_relation?.name || fetchedProfile.role || 'employee';
 
-  return { profile, loading };
+      return {
+        ...fetchedProfile,
+        role: roleName,
+      } as Profile;
+    },
+    enabled: !!user,
+  });
+
+  return { profile, loading, error };
 }

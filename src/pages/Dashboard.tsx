@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useProfile } from '../hooks/useProfile';
+import { useSlackChannels } from '../hooks/useSlackChannels';
 import { generateEODReport } from '../services/ai';
 import { sendToSlack } from '../services/slack';
 import { supabase } from '../lib/supabase';
@@ -22,27 +23,16 @@ export default function Dashboard() {
   const [isSending, setIsSending] = useState(false);
   const [showWebhookAlert, setShowWebhookAlert] = useState(false);
   
-  const [channels, setChannels] = useState<{id: string, channel_name: string, webhook_url: string}[]>([]);
+  const { channels } = useSlackChannels();
   const [selectedChannelId, setSelectedChannelId] = useState<string>('');
 
   useEffect(() => {
-    if (user) {
-      fetchChannels();
+    if (channels.length > 0 && !selectedChannelId) {
+      setSelectedChannelId(channels[0].id);
     }
-  }, [user]);
+  }, [channels, selectedChannelId]);
 
-  const fetchChannels = async () => {
-      const { data } = await supabase
-        .from('slack_channels')
-        .select('*')
-        .eq('user_id', user!.id)
-        .order('created_at', { ascending: true });
-      
-      if (data && data.length > 0) {
-        setChannels(data);
-        setSelectedChannelId(data[0].id);
-      }
-  };
+
 
   // If no name found, use email username or 'Employee'
   const userName = profile?.name || user?.email?.split('@')[0] || 'Employee';

@@ -5,23 +5,16 @@ import { useProfile } from '../hooks/useProfile';
 import { format } from 'date-fns';
 import { Loader2 } from 'lucide-react';
 import { Toaster, toast } from 'sonner';
+import { useQuery } from '@tanstack/react-query';
 
 export default function Admin() {
   const { user } = useAuth();
-  const { profile } = useProfile();
-  const [reports, setReports] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { profile, loading: profileLoading } = useProfile();
 
-  if (profile && profile.role !== 'admin' && profile.role !== 'manager') {
-    return <div className="p-8 text-center text-red-500">Access Denied. You are not an admin/manager.</div>
-  }
-
-  useEffect(() => {
-    if (!user) return;
-
-    async function fetchAllReports() {
-      try {
-        const { data, error } = await supabase
+  const { data: reports = [], isLoading: reportsLoading, error } = useQuery({
+    queryKey: ['admin_reports', user?.id],
+    queryFn: async () => {
+       const { data, error } = await supabase
           .from('eod_reports')
           .select(`
             *,
@@ -29,20 +22,21 @@ export default function Admin() {
           `)
           .order('created_at', { ascending: false });
 
-        if (error) throw error;
-        setReports(data || []);
-      } catch (error: any) {
-        toast.error('Failed to load team reports: ' + error.message);
-      } finally {
-        setLoading(false);
-      }
-    }
+        if (error) {
+           toast.error('Failed to load team reports: ' + error.message);
+           throw error;
+        }
+        return data || [];
+    },
+    enabled: !!user && (profile?.role === 'admin' || profile?.role === 'manager'),
+  });
 
-    fetchAllReports();
-  }, [user]);
-
-  if (loading) {
+  if (profileLoading || (reportsLoading && !!profile)) {
     return <div className="flex justify-center p-8"><Loader2 className="animate-spin" /></div>;
+  }
+
+  if (profile && profile.role !== 'admin' && profile.role !== 'manager') {
+    return <div className="p-8 text-center text-red-500">Access Denied. You are not an admin/manager.</div>
   }
 
   return (
@@ -51,7 +45,7 @@ export default function Admin() {
       <h1 className="text-3xl font-bold">Team EOD Reports</h1>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {reports.map((report) => (
+        {reports.map((report: any) => (
           <div key={report.id} className="p-4 border rounded-lg shadow-sm bg-card hover:shadow-md transition-shadow">
             <div className="flex items-center justify-between mb-3">
               <span className="font-semibold text-sm text-muted-foreground">

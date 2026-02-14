@@ -5,11 +5,11 @@ import { format } from 'date-fns';
 import { Loader2 } from 'lucide-react';
 import { Input } from '../components/ui/input.tsx'; 
 import { Toaster, toast } from 'sonner';
+import { useQuery } from '@tanstack/react-query';
 
 export default function History() {
   const { user } = useAuth();
-  const [reports, setReports] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  
   // Initialize from session storage to persist filters
   const [startDate, setStartDate] = useState(sessionStorage.getItem('history_startDate') || '');
   const [endDate, setEndDate] = useState(sessionStorage.getItem('history_endDate') || '');
@@ -20,41 +20,38 @@ export default function History() {
     sessionStorage.setItem('history_endDate', endDate);
   }, [startDate, endDate]);
 
-  useEffect(() => {
-    if (!user) return;
+  const { data: reports = [], isLoading: loading } = useQuery({
+    queryKey: ['eod_reports', user?.id, startDate, endDate],
+    queryFn: async () => {
+      if (!user) return [];
 
-    async function fetchReports() {
-      setLoading(true);
-      try {
-        let query = supabase
-          .from('eod_reports')
-          .select('*')
-          .eq('user_id', user!.id)
-          .order('created_at', { ascending: false });
+      let query = supabase
+        .from('eod_reports')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false });
 
-        if (startDate) {
-          query = query.gte('created_at', `${startDate}T00:00:00`);
-        }
-        if (endDate) {
-          // Add 1 day to include the end date fully
-          const end = new Date(endDate);
-          end.setDate(end.getDate() + 1);
-          query = query.lt('created_at', end.toISOString());
-        }
-
-        const { data, error } = await query;
-
-        if (error) throw error;
-        setReports(data || []);
-      } catch (error: any) {
-        toast.error('Failed to load history: ' + error.message);
-      } finally {
-        setLoading(false);
+      if (startDate) {
+        query = query.gte('created_at', `${startDate}T00:00:00`);
       }
-    }
+      if (endDate) {
+        // Add 1 day to include the end date fully
+        const end = new Date(endDate);
+        end.setDate(end.getDate() + 1);
+        query = query.lt('created_at', end.toISOString());
+      }
 
-    fetchReports();
-  }, [user, startDate, endDate]);
+      const { data, error } = await query;
+
+      if (error) {
+        toast.error('Failed to load history: ' + error.message);
+        throw error;
+      };
+      
+      return data || [];
+    },
+    enabled: !!user,
+  });
 
   if (loading) {
     return <div className="flex justify-center p-8"><Loader2 className="animate-spin" /></div>;
