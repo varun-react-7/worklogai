@@ -59,3 +59,25 @@ VITE_AI_PROVIDER=groq
 1. `supabase functions new send-to-slack`
 2. Add code to fetch the webhook URL.
 3. `supabase functions deploy send-to-slack`
+
+## 8. Administration
+To manage user roles and set up your initial admin user:
+1.  Go to your Supabase project's **SQL Editor**.
+2.  Open `supabase/admin_setup.sql`.
+3.  Copy the contents.
+4.  **Important**: In the script, replace `'your_email@example.com'` with the email address of the user you want to be an Admin.
+5.  Run the script. This will:
+    -   Set the default value for the `role` column to `'employee'`.
+    -   Update any existing users with no role to `'employee'`.
+    -   Promote the specified user to `'admin'`.
+
+## 9. Role Normalization (Optional)
+If you want to transition from text-based roles ('employee', 'admin') to a normalized database structure with a `roles` table:
+1.  Go to **SQL Editor** in Supabase.
+2.  Open `supabase/normalize_roles.sql`.
+3.  Run the script. This will:
+    -   Create a `roles` table.
+    -   Insert default roles.
+    -   Add `role_id` to the `users` table and populate it.
+    -   Update Row Level Security (RLS) policies to work with the new schema.
+4.  **Important**: The frontend application (`useProfile.ts` and `Settings.tsx`) has already been updated to handle this schema change gracefully, so no downtime is expected.
