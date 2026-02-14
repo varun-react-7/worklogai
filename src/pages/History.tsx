@@ -65,26 +65,33 @@ export default function History() {
       <Toaster position="top-right" />
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <h1 className="text-3xl font-bold">Your History</h1>
-        <div className="flex flex-col sm:flex-row items-center gap-2 w-full md:w-auto">
-            <Input 
-                type="date" 
-                className="cursor-pointer w-full sm:w-auto bg-background text-foreground border-input"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                onClick={(e) => e.currentTarget.showPicker()}
-            />
-            <span className="text-muted-foreground hidden sm:inline">-</span>
-            <Input 
-                type="date" 
-                className="cursor-pointer w-full sm:w-auto bg-background text-foreground border-input"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                onClick={(e) => e.currentTarget.showPicker()}
-            />
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 w-full md:w-auto">
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+                <span className="text-sm font-medium whitespace-nowrap">From:</span>
+                <Input 
+                    type="date" 
+                    className="cursor-pointer w-full sm:w-auto bg-background text-foreground border-input"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    onClick={(e) => e.currentTarget.showPicker()}
+                />
+            </div>
+            
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+                <span className="text-sm font-medium whitespace-nowrap">To:</span>
+                <Input 
+                    type="date" 
+                    className="cursor-pointer w-full sm:w-auto bg-background text-foreground border-input"
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    onClick={(e) => e.currentTarget.showPicker()}
+                />
+            </div>
+
             {(startDate || endDate) && (
                 <button 
                   onClick={() => {setStartDate(''); setEndDate('');}}
-                  className="text-xs text-muted-foreground hover:text-foreground underline whitespace-nowrap"
+                  className="text-xs text-muted-foreground hover:text-foreground underline whitespace-nowrap px-2"
                 >
                   Clear
                 </button>
