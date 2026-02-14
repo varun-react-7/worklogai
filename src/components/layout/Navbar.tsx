@@ -3,6 +3,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { Button } from '../ui/button';
 import { LayoutDashboard, History, Settings, LogOut, Shield } from 'lucide-react';
 import { useProfile } from '../../hooks/useProfile';
+import { ModeToggle } from '../mode-toggle';
 
 export default function Navbar() {
   const { signOut } = useAuth();
@@ -19,6 +20,7 @@ export default function Navbar() {
         </Link>
         
         <div className="flex items-center gap-2 md:gap-4">
+          <ModeToggle />
           <Link to="/">
             <Button variant={isActive('/') ? 'secondary' : 'ghost'} size="sm" className="px-2 md:px-4">
               <LayoutDashboard className="h-4 w-4 md:mr-2" />
@@ -53,7 +55,7 @@ export default function Navbar() {
             variant="ghost" 
             size="sm" 
             onClick={signOut} 
-            className="text-destructive hover:text-destructive hover:bg-destructive/10 px-2 md:px-4"
+            className="text-red-600 dark:text-red-500 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 px-2 md:px-4"
           >
             <LogOut className="h-4 w-4 md:mr-2" />
             <span className="hidden md:inline">Logout</span>

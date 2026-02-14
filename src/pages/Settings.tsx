@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input.tsx'; 
 import { Toaster, toast } from 'sonner';
+import { TooltipInfo } from '../components/ui/tooltip-info';
 
 export default function Settings() {
   const { user } = useAuth();
@@ -63,7 +64,26 @@ export default function Settings() {
         </div>
 
         <div className="space-y-2">
-          <label className="text-sm font-medium">Slack Incoming Webhook URL</label>
+
+          <div className="flex items-center gap-2">
+            <label className="text-sm font-medium">Slack Incoming Webhook URL</label>
+            <TooltipInfo 
+              content={
+                <div className="space-y-2 text-xs">
+                  <p className="font-semibold">How to get a Webhook URL:</p>
+                  <ol className="list-decimal pl-3 space-y-1">
+                    <li>Go to <a href="https://api.slack.com/apps" target="_blank" rel="noopener noreferrer" className="underline hover:text-primary">api.slack.com/apps</a></li>
+                    <li>Create New App &gt; From Scratch</li>
+                    <li>Select <strong>Incoming Webhooks</strong></li>
+                    <li>Toggle <strong>Activate Incoming Webhooks</strong> to On</li>
+                    <li>Click <strong>Add New Webhook to Workspace</strong></li>
+                    <li>Choose a channel and click Allow</li>
+                    <li>Copy the <strong>Webhook URL</strong></li>
+                  </ol>
+                </div>
+              }
+            />
+          </div>
           <Input 
             value={slackWebhook}
             onChange={(e) => setSlackWebhook(e.target.value)}

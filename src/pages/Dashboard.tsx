@@ -95,8 +95,8 @@ export default function Dashboard() {
             Log your daily progress and plan for tomorrow.
           </p>
         </div>
-        <div className="flex items-center gap-2 text-sm font-medium bg-muted/50 px-4 py-2 rounded-full border">
-          <Calendar className="h-4 w-4 text-primary" />
+        <div className="flex items-center gap-2 text-sm font-medium bg-muted/50 dark:bg-white dark:text-black px-4 py-2 rounded-full border">
+          <Calendar className="h-4 w-4 text-primary dark:text-black" />
           <span>{format(new Date(), 'EEEE, MMMM do, yyyy')}</span>
         </div>
       </div>

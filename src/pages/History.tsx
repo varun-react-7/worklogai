@@ -56,7 +56,7 @@ export default function History() {
                   {report.sent_to_slack ? 'Sent to Slack' : 'Draft'}
                 </span>
               </div>
-              <div className="text-sm text-black whitespace-pre-wrap">
+              <div className="text-sm text-foreground whitespace-pre-wrap">
                 {report.ai_generated_report}
               </div>
             </div>

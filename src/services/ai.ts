@@ -30,31 +30,39 @@ export async function generateEODReport(userName: string, todayTasks: string, to
     throw new Error(`AI API Key is missing for ${config.name}. Please set VITE_AI_API_KEY in .env`);
   }
 
-  const prompt = `
-    You are a professional assistant. Convert the following raw daily work logs into a structured, professional EOD (End of Day) report.
-    
+    const today = new Date().toLocaleDateString('en-GB').split('/').join('-');
+    const tomorrow = new Date(new Date().setDate(new Date().getDate() + 1)).toLocaleDateString('en-GB').split('/').join('-');
+
+    const prompt = `
+    You are a professional assistant. Convert the following raw daily work logs into a structured, professional report with emojis.
+
     User: ${userName}
-    
+
     Raw Input - Done Today:
     ${todayTasks}
-    
+
     Raw Input - Plan for Tomorrow:
     ${tomorrowTasks}
-    
+
     Format the output strictly as follows:
-    
-    **EOD Update - ${userName}**
-    
-    **Completed Today:**
-    - [Professional rephrasing of task 1]
-    - [Professional rephrasing of task 2]
-    
-    **Plan for Tomorrow:**
-    - [Professional rephrasing of plan 1]
-    - [Professional rephrasing of plan 2]
-    
+
+    📌 End of Day (EOD) Update
+    📅 Date: ${today}
+
+    ✅ Completed Tasks:
+    [Select a relevant emoji for each task, e.g., 🎨 for design, 🔍 for research, 💻 for coding, 🐞 for bug fixes, 📝 for documentation, 🗣️ for meetings] [Professional rephrasing of task 1]
+    [Emoji] [Professional rephrasing of task 2]
+    ...
+
+    📌 Plan of Action (POA)
+    📅 Date: ${tomorrow}
+
+    ✅ [Professional rephrasing of plan 1]
+    ✅ [Professional rephrasing of plan 2]
+    ...
+
     Keep it concise and professional. Do not add any conversational filler.
-  `;
+    `;
 
   // Construct URL - appending /chat/completions to the base URL
   const url = `${config.baseUrl}/chat/completions`;
