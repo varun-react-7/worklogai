@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { format } from 'date-fns';
 import { Loader2 } from 'lucide-react';
+import { Input } from '../components/ui/input.tsx'; 
 import { Toaster, toast } from 'sonner';
 
 export default function History() {
@@ -64,18 +65,18 @@ export default function History() {
       <Toaster position="top-right" />
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <h1 className="text-3xl font-bold">Your History</h1>
-        <div className="flex items-center gap-2">
-            <input 
+        <div className="flex flex-col sm:flex-row items-center gap-2 w-full md:w-auto">
+            <Input 
                 type="date" 
-                className="border rounded px-3 py-2 text-sm bg-background cursor-pointer"
+                className="cursor-pointer w-full sm:w-auto bg-background text-foreground border-input"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
                 onClick={(e) => e.currentTarget.showPicker()}
             />
-            <span className="text-muted-foreground">-</span>
-            <input 
+            <span className="text-muted-foreground hidden sm:inline">-</span>
+            <Input 
                 type="date" 
-                className="border rounded px-3 py-2 text-sm bg-background cursor-pointer"
+                className="cursor-pointer w-full sm:w-auto bg-background text-foreground border-input"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
                 onClick={(e) => e.currentTarget.showPicker()}
@@ -83,7 +84,7 @@ export default function History() {
             {(startDate || endDate) && (
                 <button 
                   onClick={() => {setStartDate(''); setEndDate('');}}
-                  className="text-xs text-muted-foreground hover:text-foreground underline"
+                  className="text-xs text-muted-foreground hover:text-foreground underline whitespace-nowrap"
                 >
                   Clear
                 </button>
