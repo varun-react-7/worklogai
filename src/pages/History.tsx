@@ -9,17 +9,39 @@ export default function History() {
   const { user } = useAuth();
   const [reports, setReports] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  // Initialize from session storage to persist filters
+  const [startDate, setStartDate] = useState(sessionStorage.getItem('history_startDate') || '');
+  const [endDate, setEndDate] = useState(sessionStorage.getItem('history_endDate') || '');
+
+  // Save to session storage whenever filters change
+  useEffect(() => {
+    sessionStorage.setItem('history_startDate', startDate);
+    sessionStorage.setItem('history_endDate', endDate);
+  }, [startDate, endDate]);
 
   useEffect(() => {
     if (!user) return;
 
     async function fetchReports() {
+      setLoading(true);
       try {
-        const { data, error } = await supabase
+        let query = supabase
           .from('eod_reports')
           .select('*')
           .eq('user_id', user!.id)
           .order('created_at', { ascending: false });
+
+        if (startDate) {
+          query = query.gte('created_at', `${startDate}T00:00:00`);
+        }
+        if (endDate) {
+          // Add 1 day to include the end date fully
+          const end = new Date(endDate);
+          end.setDate(end.getDate() + 1);
+          query = query.lt('created_at', end.toISOString());
+        }
+
+        const { data, error } = await query;
 
         if (error) throw error;
         setReports(data || []);
@@ -31,7 +53,7 @@ export default function History() {
     }
 
     fetchReports();
-  }, [user]);
+  }, [user, startDate, endDate]);
 
   if (loading) {
     return <div className="flex justify-center p-8"><Loader2 className="animate-spin" /></div>;
@@ -40,7 +62,34 @@ export default function History() {
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       <Toaster position="top-right" />
-      <h1 className="text-3xl font-bold">Your History</h1>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <h1 className="text-3xl font-bold">Your History</h1>
+        <div className="flex items-center gap-2">
+            <input 
+                type="date" 
+                className="border rounded px-3 py-2 text-sm bg-background cursor-pointer"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                onClick={(e) => e.currentTarget.showPicker()}
+            />
+            <span className="text-muted-foreground">-</span>
+            <input 
+                type="date" 
+                className="border rounded px-3 py-2 text-sm bg-background cursor-pointer"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                onClick={(e) => e.currentTarget.showPicker()}
+            />
+            {(startDate || endDate) && (
+                <button 
+                  onClick={() => {setStartDate(''); setEndDate('');}}
+                  className="text-xs text-muted-foreground hover:text-foreground underline"
+                >
+                  Clear
+                </button>
+            )}
+        </div>
+      </div>
 
       {reports.length === 0 ? (
         <p className="text-muted-foreground">No reports found.</p>
@@ -52,9 +101,16 @@ export default function History() {
                 <span className="font-semibold text-lg">
                   {format(new Date(report.created_at), 'PPP p')}
                 </span>
-                <span className={`px-2 py-1 rounded text-xs font-medium ${report.sent_to_slack ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>
-                  {report.sent_to_slack ? 'Sent to Slack' : 'Draft'}
-                </span>
+                <div className="flex items-center gap-2">
+                  {report.channel_name && (
+                    <span className="text-xs text-muted-foreground border px-2 py-1 rounded bg-muted/50">
+                       To: {report.channel_name}
+                    </span>
+                  )}
+                  <span className={`px-2 py-1 rounded text-xs font-medium ${report.sent_to_slack ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>
+                    {report.sent_to_slack ? 'Sent to Slack' : 'Draft'}
+                  </span>
+                </div>
               </div>
               <div className="text-sm text-foreground whitespace-pre-wrap">
                 {report.ai_generated_report}

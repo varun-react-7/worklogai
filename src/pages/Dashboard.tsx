@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useProfile } from '../hooks/useProfile';
 import { generateEODReport } from '../services/ai';
@@ -9,6 +9,7 @@ import { Textarea } from '../components/ui/textarea';
 import { format } from 'date-fns';
 import { Loader2, Send, Wand2, Calendar, CheckCircle2, ListTodo } from 'lucide-react';
 import { Toaster, toast } from 'sonner';
+import { WebhookAlert } from '../components/webhook-alert';
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -19,11 +20,42 @@ export default function Dashboard() {
   const [generatedReport, setGeneratedReport] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const [showWebhookAlert, setShowWebhookAlert] = useState(false);
+  
+  const [channels, setChannels] = useState<{id: string, channel_name: string, webhook_url: string}[]>([]);
+  const [selectedChannelId, setSelectedChannelId] = useState<string>('');
+
+  useEffect(() => {
+    if (user) {
+      fetchChannels();
+    }
+  }, [user]);
+
+  const fetchChannels = async () => {
+      const { data } = await supabase
+        .from('slack_channels')
+        .select('*')
+        .eq('user_id', user!.id)
+        .order('created_at', { ascending: true });
+      
+      if (data && data.length > 0) {
+        setChannels(data);
+        setSelectedChannelId(data[0].id);
+      }
+  };
 
   // If no name found, use email username or 'Employee'
   const userName = profile?.name || user?.email?.split('@')[0] || 'Employee';
 
   const handleGenerate = async () => {
+    const hasChannels = channels.length > 0;
+    const hasLegacyUrl = !!profile?.slack_webhook_url;
+
+    if (!hasChannels && !hasLegacyUrl) {
+        setShowWebhookAlert(true);
+        return;
+    }
+
     if (!todayTasks || !tomorrowTasks) {
       toast.error('Please fill in both fields before generating report.');
       return;
@@ -48,7 +80,25 @@ export default function Dashboard() {
       return;
     }
 
-    if (!profile?.slack_webhook_url) {
+    let targetUrl = '';
+    let channelName = '';
+
+    if (channels.length > 0) {
+        if (!selectedChannelId) {
+            toast.error('Please select a channel to send to.');
+            return;
+        }
+        const channel = channels.find(c => c.id === selectedChannelId);
+        if (channel) {
+            targetUrl = channel.webhook_url;
+            channelName = channel.channel_name;
+        }
+    } else {
+        targetUrl = profile?.slack_webhook_url || '';
+        channelName = 'Default Webhook';
+    }
+
+    if (!targetUrl) {
       toast.error('Slack Webhook URL not configured. Please add it in Settings.');
       return;
     }
@@ -56,7 +106,7 @@ export default function Dashboard() {
     setIsSending(true);
     try {
       // 1. Send to Slack
-      await sendToSlack(profile.slack_webhook_url, generatedReport);
+      await sendToSlack(targetUrl, generatedReport);
 
       // 2. Save to Database
       const { error } = await supabase.from('eod_reports').insert({
@@ -65,12 +115,12 @@ export default function Dashboard() {
         tomorrow_tasks: tomorrowTasks,
         ai_generated_report: generatedReport,
         sent_to_slack: true,
+        channel_name: channelName,
       });
 
       if (error) throw error;
 
       toast.success('Report sent to Slack and saved!');
-      // Reset form? Or keep it? Keeping it for reference.
     } catch (error: any) {
       console.error(error);
       toast.error(error.message || 'Failed to send report.');
@@ -172,10 +222,28 @@ export default function Dashboard() {
              />
           </div>
           
-          <div className="border-t bg-muted/10 p-4 px-6 flex justify-end gap-3">
+          <div className="border-t bg-muted/10 p-4 px-6 flex justify-end gap-3 items-center">
              <Button variant="outline" onClick={() => setGeneratedReport('')}>
                Discard
              </Button>
+
+             {channels.length > 0 && (
+                <div className="flex items-center gap-2">
+                    <span className="text-sm font-medium">To:</span>
+                    <select 
+                        className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                        value={selectedChannelId}
+                        onChange={(e) => setSelectedChannelId(e.target.value)}
+                    >
+                        {channels.map(channel => (
+                            <option key={channel.id} value={channel.id}>
+                                {channel.channel_name}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+             )}
+
              <Button onClick={handleSend} disabled={isSending} className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-500/20">
                {isSending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
                Send to Slack
@@ -183,6 +251,7 @@ export default function Dashboard() {
           </div>
         </div>
       )}
+      <WebhookAlert isOpen={showWebhookAlert} onClose={() => setShowWebhookAlert(false)} />
     </div>
   );
 }
