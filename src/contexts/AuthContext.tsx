@@ -49,6 +49,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = async () => {
     const { error } = await supabase.auth.signOut();
     if (error) console.error('Sign out error:', error.message);
+    // Explicitly clear state to ensure UI updates immediately
+    setSession(null);
+    setUser(null);
   };
 
   return (

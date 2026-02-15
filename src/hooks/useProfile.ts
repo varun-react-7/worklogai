@@ -22,10 +22,18 @@ export function useProfile() {
     queryFn: async () => {
       if (!user) return null;
       
-      // Select *, plus join with roles table to get the role name
+      // Select specific columns + join with roles table to get the role name
       const { data, error } = await supabase
         .from('users')
-        .select('*, role_id_relation:role_id(name, id)')
+        .select(`
+          id,
+          name,
+          email,
+          role,
+          slack_webhook_url,
+          role_id,
+          role_id_relation:role_id(name, id)
+        `)
         .eq('id', user.id)
         .single();
         

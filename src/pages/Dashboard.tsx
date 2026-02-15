@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import ParticlesBackground from '../components/ParticlesBackground';
 import { useAuth } from '../contexts/AuthContext';
 import { useProfile } from '../hooks/useProfile';
 import { useSlackChannels } from '../hooks/useSlackChannels';
@@ -23,8 +24,9 @@ export default function Dashboard() {
   const [isSending, setIsSending] = useState(false);
   const [showWebhookAlert, setShowWebhookAlert] = useState(false);
   
-  const { channels } = useSlackChannels();
+  const { channels, isLoading: channelsLoading } = useSlackChannels();
   const [selectedChannelId, setSelectedChannelId] = useState<string>('');
+  const [activeTab, setActiveTab] = useState<'both' | 'eod' | 'poa'>('both');
 
   useEffect(() => {
     if (channels.length > 0 && !selectedChannelId) {
@@ -38,6 +40,11 @@ export default function Dashboard() {
   const userName = profile?.name || user?.email?.split('@')[0] || 'Employee';
 
   const handleGenerate = async () => {
+    if (channelsLoading) {
+      toast.info("Loading Slack channels...");
+      return;
+    }
+
     const hasChannels = channels.length > 0;
     const hasLegacyUrl = !!profile?.slack_webhook_url;
 
@@ -46,14 +53,26 @@ export default function Dashboard() {
         return;
     }
 
-    if (!todayTasks || !tomorrowTasks) {
+    // Validation based on active tab
+    if (activeTab === 'both' && (!todayTasks || !tomorrowTasks)) {
       toast.error('Please fill in both fields before generating report.');
+      return;
+    }
+    if (activeTab === 'eod' && !todayTasks) {
+      toast.error('Please fill in "What did you do today?" field.');
+      return;
+    }
+    if (activeTab === 'poa' && !tomorrowTasks) {
+      toast.error('Please fill in "Plan for tomorrow?" field.');
       return;
     }
 
     setIsGenerating(true);
     try {
-      const report = await generateEODReport(userName, todayTasks, tomorrowTasks);
+      const tasksForReport = activeTab === 'poa' ? '' : todayTasks;
+      const plansForReport = activeTab === 'eod' ? '' : tomorrowTasks;
+      
+      const report = await generateEODReport(userName, tasksForReport, plansForReport);
       setGeneratedReport(report || 'Failed to generate report.');
       toast.success('Report generated successfully!');
     } catch (error: any) {
@@ -101,8 +120,8 @@ export default function Dashboard() {
       // 2. Save to Database
       const { error } = await supabase.from('eod_reports').insert({
         user_id: user?.id,
-        today_tasks: todayTasks,
-        tomorrow_tasks: tomorrowTasks,
+        today_tasks: activeTab === 'poa' ? '' : todayTasks,
+        tomorrow_tasks: activeTab === 'eod' ? '' : tomorrowTasks,
         ai_generated_report: generatedReport,
         sent_to_slack: true,
         channel_name: channelName,
@@ -124,7 +143,9 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8 pb-10">
+    <div className="relative min-h-screen">
+      <ParticlesBackground />
+      <div className="max-w-5xl mx-auto space-y-8 pb-10 relative z-10 pt-8">
       <Toaster position="top-right" />
       
       {/* Header Section */}
@@ -141,9 +162,46 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {/* Tab Menu */}
+      <div className="flex justify-center pb-2">
+        <div className="bg-muted p-1 rounded-lg inline-flex">
+          <button
+            onClick={() => setActiveTab('both')}
+            className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
+              activeTab === 'both' 
+                ? 'bg-background text-foreground shadow-sm' 
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            Both
+          </button>
+          <button
+            onClick={() => setActiveTab('eod')}
+            className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
+              activeTab === 'eod' 
+                ? 'bg-background text-foreground shadow-sm' 
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            EOD Only
+          </button>
+          <button
+            onClick={() => setActiveTab('poa')}
+            className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
+              activeTab === 'poa' 
+                ? 'bg-background text-foreground shadow-sm' 
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            POA Only
+          </button>
+        </div>
+      </div>
+
       {/* Input Grid */}
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className={`grid gap-6 ${activeTab === 'both' ? 'lg:grid-cols-2' : 'lg:grid-cols-1 max-w-3xl mx-auto w-full'}`}>
         {/* Today's Tasks Card */}
+        {(activeTab === 'both' || activeTab === 'eod') && (
         <div className="rounded-xl border bg-card text-card-foreground shadow-sm flex flex-col h-full hover:shadow-md transition-shadow duration-200">
           <div className="p-6 flex flex-col gap-4 flex-1">
             <div className="flex items-center gap-2">
@@ -160,8 +218,10 @@ export default function Dashboard() {
             />
           </div>
         </div>
+        )}
 
         {/* Tomorrow's Plan Card */}
+        {(activeTab === 'both' || activeTab === 'poa') && (
         <div className="rounded-xl border bg-card text-card-foreground shadow-sm flex flex-col h-full hover:shadow-md transition-shadow duration-200">
           <div className="p-6 flex flex-col gap-4 flex-1">
             <div className="flex items-center gap-2">
@@ -178,6 +238,7 @@ export default function Dashboard() {
             />
           </div>
         </div>
+        )}
       </div>
 
       {/* Action Button */}
@@ -242,6 +303,7 @@ export default function Dashboard() {
         </div>
       )}
       <WebhookAlert isOpen={showWebhookAlert} onClose={() => setShowWebhookAlert(false)} />
+      </div>
     </div>
   );
 }

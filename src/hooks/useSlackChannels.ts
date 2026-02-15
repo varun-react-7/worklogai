@@ -21,7 +21,7 @@ export function useSlackChannels() {
       
       const { data, error } = await supabase
         .from('slack_channels')
-        .select('*')
+        .select('id, channel_name, webhook_url, user_id')
         .eq('user_id', user.id)
         .order('created_at', { ascending: true });
         

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import ParticlesBackground from '../components/ParticlesBackground';
 import { supabase } from '../lib/supabase';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -38,7 +39,8 @@ export default function Login() {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-background">
+    <div className="flex items-center justify-center min-h-screen relative overflow-hidden">
+      <ParticlesBackground />
       <motion.div 
         initial={{ opacity: 0, y: 20, scale: 0.95 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -51,7 +53,7 @@ export default function Login() {
           animate={{ opacity: 1, y: 0 }}
           className="text-3xl font-bold mb-6 text-center tracking-tight"
         >
-          {isSignUp ? 'Create an Account' : 'Welcome Back'}
+          {isSignUp ? 'Create an Account' : 'Worklog AI'}
         </motion.h2>
         
         {error && (
