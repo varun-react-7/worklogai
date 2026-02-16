@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
+import { Toaster } from 'sonner';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import History from './pages/History';
@@ -29,18 +30,21 @@ const PrivateRoute = ({ children }: { children: React.ReactNode }) => {
   return session ? children : <Navigate to="/login" replace />;
 };
 
+
 function AppContent() {
   const location = useLocation();
   const { session, loading } = useAuth();
   const isLoginPage = location.pathname === '/login';
 
   return (
-    <AnimatePresence mode="wait">
-      {loading ? (
-        <LoadingScreen key="loading" />
-      ) : (
-        <motion.div 
-          key="app-content"
+    <>
+      <Toaster position="top-right" theme="system" richColors />
+      <AnimatePresence mode="wait">
+        {loading ? (
+          <LoadingScreen key="loading" />
+        ) : (
+          <motion.div 
+            key="app-content"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -100,6 +104,7 @@ function AppContent() {
         </motion.div>
       )}
     </AnimatePresence>
+    </>
   );
 }
 

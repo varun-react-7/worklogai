@@ -10,7 +10,7 @@ import { Button } from '../components/ui/button';
 import { Textarea } from '../components/ui/textarea';
 import { format } from 'date-fns';
 import { Loader2, Send, Wand2, Calendar, CheckCircle2, ListTodo } from 'lucide-react';
-import { Toaster, toast } from 'sonner';
+import { toast } from 'sonner';
 import { WebhookAlert } from '../components/webhook-alert';
 
 export default function Dashboard() {
@@ -146,7 +146,7 @@ export default function Dashboard() {
     <div className="relative min-h-screen">
       <ParticlesBackground />
       <div className="max-w-5xl mx-auto space-y-8 pb-10 relative z-10 pt-8">
-      <Toaster position="top-right" />
+      {/* Toaster removed from here */}
       
       {/* Header Section */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b pb-4">
