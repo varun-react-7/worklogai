@@ -30,7 +30,7 @@ export async function generateEODReport(userName: string, todayTasks: string, to
     Format the output strictly as follows:
 
     ${todayTasks ? `📌 End of Day (EOD) Update
-    📅 Date: ${today}
+    Date: ${today}
 
     ✅ Completed Tasks:
     [Select a relevant emoji for each task, e.g., 🎨 for design, 🔍 for research, 💻 for coding, 🐞 for bug fixes, 📝 for documentation, 🗣️ for meetings] [Professional rephrasing of task 1]
@@ -39,7 +39,7 @@ export async function generateEODReport(userName: string, todayTasks: string, to
     ` : ''}
 
     ${tomorrowTasks ? `📌 Plan of Action (POA)
-    📅 Date: ${tomorrow}
+    Date: ${tomorrow}
 
     ✅ [Professional rephrasing of plan 1]
     ✅ [Professional rephrasing of plan 2]
